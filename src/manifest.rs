@@ -1205,16 +1205,6 @@ fn build_control(state: &AppState, key: &str, item: &MItem, cfg: &Config) -> Ele
         }
         "toggle" => build_toggle(state, key, item, cfg),
         "toggle_slash_dun" => build_toggle_slash_dun(state, key, cfg),
-        // 云端服务尚未接入。只展示预留入口，避免保存不可用的模式。
-        "select" if key == "keys.voice_mode" => Element::row()
-            .cross(Align::Center)
-            .spacing(10)
-            .child(
-                Element::label("云端模式（暂未开放）")
-                    .font_size(12.5)
-                    .fg_role(Role::TextMuted),
-            )
-            .child(build_select(state, key, item, cfg)),
         "select" => build_select(state, key, item, cfg),
         "select_by_layout" => build_select_by_layout(state, key, item, cfg),
         "select_mix_layout" => build_select_mix_layout(state, key, item, cfg),
@@ -2328,6 +2318,24 @@ fn select_by_layout_controls(
     ))
 }
 
+// 普通下拉不能禁用单项。复用菜单的勾选样式，持久化仍只认一个模式索引。
+fn voice_mode_items(labels: &[String], selected: Signal<usize>) -> Vec<CheckMenuItem> {
+    let mut items: Vec<_> = labels
+        .iter()
+        .enumerate()
+        .map(|(i, label)| {
+            let checked = signal(selected.get() == i);
+            CheckMenuItem::check(label.clone(), checked).on_change(move |_, _| {
+                checked.set(true);
+                selected.set(i);
+            })
+        })
+        .collect();
+    // 预留项不进入可写值列表，也不能覆盖当前模式。
+    items.push(CheckMenuItem::action("云服务（暂未实现）", |_| {}).enabled(false));
+    items
+}
+
 fn build_select(state: &AppState, key: &str, item: &MItem, cfg: &Config) -> Element {
     // 响应式动态源（异步加载的主题/字体）：选项绑定 Signal，数据到达即填充下拉，
     // 避免静态构建在数据到达前拿到空列表显示「（无可选项）」。schemas 仍走下方静态路径。
@@ -2397,6 +2405,30 @@ fn build_select(state: &AppState, key: &str, item: &MItem, cfg: &Config) -> Elem
                 .unwrap_or(Value::Null)
         }),
     );
+    if key == "keys.voice_mode" {
+        let items = voice_mode_items(&labels, sig);
+        let checks: Vec<_> = items
+            .iter()
+            .filter_map(|item| match item {
+                CheckMenuItem::Check { state, .. } => Some(*state),
+                _ => None,
+            })
+            .collect();
+        register_dialog(
+            state,
+            crate::pages::dict::reactive::reactive_effect(
+                move || sig.version(),
+                move || {
+                    for (i, checked) in checks.iter().enumerate() {
+                        checked.set(i == sig.get());
+                    }
+                },
+            ),
+        );
+        return Element::check_menu("", items)
+            .summary(move |_| labels[sig.get()].clone())
+            .width(item.width.unwrap_or(200.0) as i32);
+    }
     // 无显式 width：用 min_width 下界——短选项对齐 CTRL_W 基线，长选项按内容自适应加宽
     // 避免文本换行；显式 width 仍走固定宽（覆盖下界）。
     let dd = Element::dropdown(labels, sig);
@@ -6776,6 +6808,29 @@ fn enabled_when_closure(state: &AppState, expr: &str) -> Option<Box<dyn Fn() -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 云服务仅在菜单中占位，不能进入可保存的后端枚举。
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn voice_mode_menu_has_three_backends_and_disabled_cloud() {
+        let m = Manifest::from_embedded();
+        let options = &m.items["keys.voice_mode"].options;
+        assert_eq!(
+            options.iter().map(|o| o.value.as_str()).collect::<Vec<_>>(),
+            ["bridge", "native", "community"]
+        );
+        let labels: Vec<_> = options.iter().map(|o| o.label.clone()).collect();
+        let items = voice_mode_items(&labels, signal(2));
+        assert_eq!(items.len(), 4);
+        for (i, item) in items[..3].iter().enumerate() {
+            assert!(
+                matches!(item, CheckMenuItem::Check {state, enabled: true, ..} if state.get() == (i == 2))
+            );
+        }
+        assert!(
+            matches!(&items[3], CheckMenuItem::Action {label, enabled: false, ..} if label == "云服务（暂未实现）")
+        );
+    }
 
     /// 社区右 Alt 独立于快捷键。切到原生后只启用会话路径，原有偏好保留。
     #[cfg(target_os = "linux")]
