@@ -2908,12 +2908,12 @@ group = "keys"
 section = "语音输入"
 type = "select"
 label = "语音输入模式"
-hint = "桥接模式需要豆包输入法。原生模式（实验性）直连豆包输入法语音服务，需要已授权的设备会话。"
+hint = "桥接需安装豆包输入法。原生直连需授权设备会话。"
 enabled_when = "keys.voice_enabled == true"
 platform = "windows, linux"
 options = [
   { value = "bridge", label = "桥接模式" },
-  { value = "native", label = "原生模式" },
+  { value = "native", label = "原生模式（实验性）" },
 ]
 
 [[items]]

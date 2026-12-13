@@ -1201,6 +1201,16 @@ fn build_control(state: &AppState, key: &str, item: &MItem, cfg: &Config) -> Ele
     match item.typ.as_str() {
         "toggle" => build_toggle(state, key, item, cfg),
         "toggle_slash_dun" => build_toggle_slash_dun(state, key, cfg),
+        // 云端服务尚未接入。只展示预留入口，避免保存不可用的模式。
+        "select" if key == "keys.voice_mode" => Element::row()
+            .cross(Align::Center)
+            .spacing(10)
+            .child(
+                Element::label("云端模式（暂未开放）")
+                    .font_size(12.5)
+                    .fg_role(Role::TextMuted),
+            )
+            .child(build_select(state, key, item, cfg)),
         "select" => build_select(state, key, item, cfg),
         "select_by_layout" => build_select_by_layout(state, key, item, cfg),
         "select_mix_layout" => build_select_mix_layout(state, key, item, cfg),
