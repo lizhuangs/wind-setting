@@ -1199,6 +1199,10 @@ fn comment_assign_link(state: &AppState) -> Element {
 
 fn build_control(state: &AppState, key: &str, item: &MItem, cfg: &Config) -> Element {
     match item.typ.as_str() {
+        // 整理结果还未接通，不登记可写信号，避免保存时覆盖已有偏好。
+        "toggle" if key == "keys.voice_smart_organize" => {
+            Element::switch(signal(false)).enabled(false)
+        }
         "toggle" => build_toggle(state, key, item, cfg),
         "toggle_slash_dun" => build_toggle_slash_dun(state, key, cfg),
         // 云端服务尚未接入。只展示预留入口，避免保存不可用的模式。
@@ -2338,6 +2342,9 @@ fn build_select(state: &AppState, key: &str, item: &MItem, cfg: &Config) -> Elem
         } else {
             item.options
                 .iter()
+                .filter(|o| {
+                    cfg!(target_os = "linux") || key != "keys.voice_mode" || o.value != "community"
+                })
                 .map(|o| (o.value.clone(), o.label.clone()))
                 .unzip()
         };
@@ -2658,7 +2665,12 @@ fn build_string(state: &AppState, key: &str, item: &MItem, cfg: &Config) -> Elem
             )
         }),
     );
-    Element::text_input(sig, item.hint.clone().unwrap_or_default()).width(200)
+    let placeholder = if key == "keys.voice_native_session" {
+        "留空使用环境变量".to_string()
+    } else {
+        item.hint.clone().unwrap_or_default()
+    };
+    Element::text_input(sig, placeholder).width(item.width.unwrap_or(200.0) as i32)
 }
 
 /// strlist 的行内编辑：一个文本框，空格分隔（网址前缀、邮箱后缀这类短列表）。
@@ -6764,6 +6776,52 @@ fn enabled_when_closure(state: &AppState, expr: &str) -> Option<Box<dyn Fn() -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 社区右 Alt 独立于快捷键。切到原生后只启用会话路径，原有偏好保留。
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn voice_community_options_follow_mode_and_preserve_preferences() {
+        let m = Manifest::from_embedded();
+        let st = AppState::empty();
+        let cfg = Config::from_value(serde_json::json!({"keys": {
+            "voice_enabled": false,
+            "voice_mode": "community",
+            "voice_community_alt": true,
+            "voice_native_session": "/tmp/voice.json",
+            "voice_smart_organize": true,
+        }}));
+        for key in [
+            "keys.voice_mode",
+            "keys.voice_native_session",
+            "keys.voice_community_alt",
+            "keys.voice_smart_organize",
+        ] {
+            let item = &m.items[key];
+            assert!(!item.hidden);
+            assert_eq!(item.section, "语音输入");
+            build_control(&st, key, item, &cfg);
+        }
+        let enabled = |key: &str| {
+            enabled_when_closure(&st, m.items[key].enabled_when.as_deref().unwrap()).unwrap()
+        };
+        let alt = enabled("keys.voice_community_alt");
+        let path = enabled("keys.voice_native_session");
+        assert!(alt() && !path());
+        let native = Config::from_value(serde_json::json!({"keys": {"voice_mode": "native"}}));
+        st.fields.loaders.borrow()["keys.voice_mode"](&native);
+        assert!(!alt() && path());
+        let mut out = Config::from_value(serde_json::json!({}));
+        for writer in st.fields.writers.borrow().iter() {
+            writer(&mut out);
+        }
+        assert_eq!(out.get_str("keys.voice_mode"), Some("native"));
+        assert_eq!(out.get_bool("keys.voice_community_alt"), Some(true));
+        assert_eq!(
+            out.get_str("keys.voice_native_session"),
+            Some("/tmp/voice.json")
+        );
+        assert_eq!(out.get_bool("keys.voice_smart_organize"), None);
+    }
 
     /// 定制版藏光 `input.correction.*` 后，同分区没有配置键的「误读表」按钮跟着藏；
     /// 没藏光时它照常在，没有任何定制隐藏时也不动它。

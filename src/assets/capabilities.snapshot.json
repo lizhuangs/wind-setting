@@ -1732,8 +1732,24 @@
       "type": "enum",
       "values": [
         "bridge",
-        "native"
+        "native",
+        "community"
       ]
+    },
+    {
+      "default": "",
+      "key": "keys.voice_native_session",
+      "type": "str"
+    },
+    {
+      "default": false,
+      "key": "keys.voice_community_alt",
+      "type": "bool"
+    },
+    {
+      "default": false,
+      "key": "keys.voice_smart_organize",
+      "type": "bool"
     },
     {
       "default": "ctrl+shift+f8",

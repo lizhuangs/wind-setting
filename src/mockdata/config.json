@@ -316,9 +316,12 @@
   "toggle_s2t": "ctrl+shift+j",
   "toggle_t2s": "none",
   "toggle_toolbar": "ctrl+shift+\\",
+  "voice_community_alt": false,
   "voice_enabled": false,
   "voice_input": "ctrl+shift+f8",
-  "voice_mode": "bridge"
+  "voice_mode": "bridge",
+  "voice_native_session": "",
+  "voice_smart_organize": false
  },
  "mobile": {
   "association": {

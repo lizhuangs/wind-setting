@@ -2,7 +2,7 @@
 # 字段：key(点路径,对应 Config)/group/section/type/label/hint/options/options_source/min/max/step/unit/width/enabled_when/gate_key/global
 #   on_card：false = 方案页引擎卡上不放，只在方案对话框「方案设置」页（那里列全部）；
 #   shuangpin_card：true = 全拼卡上的这一项也放到「双拼」卡（自动生成 `schema.shuangpin.*` 镜像，参数随主开关）。
-#   width：select 下拉像素宽；options_source：动态选项来源（themes/fonts/codetableSchemas/pinyinSchemas）
+#   width：select 下拉或 string 输入框像素宽；options_source：动态选项来源（themes/fonts/codetableSchemas/pinyinSchemas）
 # indent：false = 依赖同卡其它项时不缩进（缺省缩进）。
 # 注：默认值不在此声明，统一取自 core capability 快照（capabilities.snapshot.json）。
 #
@@ -2899,7 +2899,7 @@ group = "keys"
 section = "语音输入"
 type = "toggle"
 label = "启用豆包语音输入"
-hint = "听写时会联网发送录音。此开关不影响豆包输入法自带的全局右 Alt。"
+hint = "听写时会上传录音至豆包。单独启用的右 Alt 听写不受此开关影响。"
 platform = "windows, linux"
 
 [[items]]
@@ -2908,13 +2908,43 @@ group = "keys"
 section = "语音输入"
 type = "select"
 label = "语音输入模式"
-hint = "桥接需安装豆包输入法。原生直连需授权设备会话。"
-enabled_when = "keys.voice_enabled == true"
+hint = "桥接模式需安装豆包输入法，原生模式需授权会话。"
 platform = "windows, linux"
 options = [
   { value = "bridge", label = "桥接模式" },
   { value = "native", label = "原生模式（实验性）" },
+  { value = "community", label = "社区豆包桥接" },
 ]
+
+[[items]]
+key = "keys.voice_native_session"
+group = "keys"
+section = "语音输入"
+type = "string"
+label = "原生会话文件"
+hint = "仅填文件绝对路径，留空使用 WIND_VOICE_SESSION。"
+width = 270
+enabled_when = "keys.voice_mode == native"
+platform = "linux"
+
+[[items]]
+key = "keys.voice_community_alt"
+group = "keys"
+section = "语音输入"
+type = "toggle"
+label = "单独启用社区桥接右 Alt 听写"
+hint = "关闭上方语音输入或解绑快捷键后，仍可按住右 Alt 听写。录音会上传至豆包。"
+enabled_when = "keys.voice_mode == community"
+platform = "linux"
+
+[[items]]
+key = "keys.voice_smart_organize"
+group = "keys"
+section = "语音输入"
+type = "toggle"
+label = "智能整理"
+hint = "社区豆包桥接暂不支持自动整理听写内容。"
+platform = "linux"
 
 [[items]]
 key = "keys.voice_input"
