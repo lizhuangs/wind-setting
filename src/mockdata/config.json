@@ -315,7 +315,9 @@
   "toggle_punct": "ctrl+.",
   "toggle_s2t": "ctrl+shift+j",
   "toggle_t2s": "none",
-  "toggle_toolbar": "ctrl+shift+\\"
+  "toggle_toolbar": "ctrl+shift+\\",
+  "voice_enabled": false,
+  "voice_input": "ctrl+shift+f8"
  },
  "mobile": {
   "association": {

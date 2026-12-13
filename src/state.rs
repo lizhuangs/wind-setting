@@ -3248,6 +3248,14 @@ impl AppState {
     pub fn live_conflicts(&self) -> LiveConflicts {
         let probe = self.draft_config();
         let mut lines = Vec::new();
+        if probe.get_bool("keys.voice_enabled") == Some(true)
+            && let Some(raw) = probe.get_str("keys.voice_input")
+            && !raw.trim().is_empty()
+            && !raw.trim().eq_ignore_ascii_case("none")
+            && wind_config::hotkey::parse_voice_hotkey(raw).is_none()
+        {
+            lines.push("语音输入请使用含 Ctrl、Alt 或 Win 的组合键，或 Shift 加功能键。".to_string());
+        }
         let mut coexist = Vec::new();
         for (groups, scene) in [
             (collect_trigger_key_groups(&probe), "触发键"),
@@ -3803,6 +3811,7 @@ fn collect_hotkey_groups(cfg: &Config) -> Vec<KeyGroup> {
 
     let mut groups: Vec<KeyGroup> = HOTKEY_FIELDS
         .iter()
+        .filter(|(key, _)| *key != "keys.voice_input" || cfg.get_bool("keys.voice_enabled") == Some(true))
         .map(|(key, label)| {
             KeyGroup::new(key, *label, expand_hotkey(cfg.get_str(key).unwrap_or("")))
         })
@@ -4544,6 +4553,18 @@ mod trigger_conflict_tests {
             check_candidate_key_conflicts(&cfg3).is_none(),
             "候选域无内部重叠"
         );
+    }
+
+    #[test]
+    fn voice_shortcut_conflicts_only_while_enabled() {
+        let mut cfg = Config::from_value(json!({
+            "keys": {"toggle_toolbar": "ctrl+shift+f8", "voice_input": "Shift+Ctrl+F8"}
+        }));
+        assert!(check_hotkey_conflicts(&cfg).is_none());
+        cfg.set_path("keys.voice_enabled", json!(true));
+        assert!(check_hotkey_conflicts(&cfg).unwrap().contains("语音输入"));
+        cfg.set_path("keys.voice_input", json!("none"));
+        assert!(check_hotkey_conflicts(&cfg).is_none());
     }
 
     #[test]

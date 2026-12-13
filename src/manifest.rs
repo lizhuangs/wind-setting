@@ -2936,7 +2936,7 @@ fn build_hotkey(state: &AppState, key: &str, item: &MItem, cfg: &Config) -> Elem
         .cross(Align::Center)
         .spacing(10)
         .child(
-            Element::checkbox("启用", enabled_sig)
+            Element::checkbox(if key == "keys.voice_input" { "绑定" } else { "启用" }, enabled_sig)
                 .small()
                 .fg_role(Role::Text),
         )
@@ -6190,6 +6190,9 @@ fn foreign_key_bindings(sources: &HashMap<String, String>, cfg: &Config) -> Vec<
     // ★ 模板**不展开成 10 行**。展开是冲突检测要的（`Ctrl+1` 会与它撞），但列在这里
     // 会让 14 行变成 32 行，把「控制列表长度」这条要求直接推翻。
     for (path, label) in HOTKEY_FIELDS.iter().chain(MODE_HOTKEY_FIELDS) {
+        if *path == "keys.voice_input" && cfg.get_bool("keys.voice_enabled") != Some(true) {
+            continue;
+        }
         let raw = cfg.get_str(path).unwrap_or("").trim().to_string();
         if raw.is_empty() || raw.eq_ignore_ascii_case("none") {
             continue;

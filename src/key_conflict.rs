@@ -283,6 +283,7 @@ pub const HOTKEY_FIELDS: &[(&str, &str)] = &[
     ("keys.toggle_t2s", "切换繁入简出"),
     ("keys.toggle_toolbar", "显示/隐藏工具栏"),
     ("keys.softkeyboard", "显示/隐藏软键盘"),
+    ("keys.voice_input", "语音输入"),
     ("keys.open_settings", "打开设置"),
     ("keys.open_dictionary", "打开词库管理"),
     ("keys.take_screenshot", "截图输入法窗口"),

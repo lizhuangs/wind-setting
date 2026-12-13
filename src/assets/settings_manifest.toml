@@ -2893,6 +2893,25 @@ hint = "有的软件会自己把输入法切成中文或英文（点一下按钮
 # compat.toml 的同名字段（应用兼容设置里的「软件切换中英」）。
 platform = "windows"
 
+[[items]]
+key = "keys.voice_enabled"
+group = "keys"
+section = "语音输入"
+type = "toggle"
+label = "启用豆包语音输入"
+hint = "需要听写组件。使用时，豆包会联网处理麦克风录音。关闭后保留快捷键。"
+platform = "windows, linux"
+
+[[items]]
+key = "keys.voice_input"
+group = "keys"
+section = "语音输入"
+type = "hotkey"
+label = "语音输入快捷键"
+hint = "在清风输入法中使用。Windows 打开小窗后按住右 Alt 说话，松开后按 Enter 确认。Linux 再按一次快捷键结束。"
+enabled_when = "keys.voice_enabled == true"
+platform = "windows, linux"
+
 # ── 候选词管理 ──
 [[items]]
 key = "keys.pin_candidate"

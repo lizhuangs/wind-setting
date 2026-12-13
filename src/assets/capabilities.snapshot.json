@@ -1722,6 +1722,16 @@
       "type": "str"
     },
     {
+      "default": false,
+      "key": "keys.voice_enabled",
+      "type": "bool"
+    },
+    {
+      "default": "ctrl+shift+f8",
+      "key": "keys.voice_input",
+      "type": "str"
+    },
+    {
       "default": "ctrl+shift+k",
       "key": "keys.softkeyboard",
       "type": "str"
