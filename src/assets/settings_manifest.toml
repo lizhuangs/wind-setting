@@ -2908,7 +2908,7 @@ group = "keys"
 section = "语音输入"
 type = "hotkey"
 label = "语音输入快捷键"
-hint = "在清风输入法中使用。Windows 打开小窗后按住右 Alt 说话，松开后按 Enter 确认。Linux 再按一次快捷键结束。"
+hint = "小窗内按住右 Alt 说话，松开按 Enter。Linux 再按快捷键结束。"
 enabled_when = "keys.voice_enabled == true"
 platform = "windows, linux"
 
