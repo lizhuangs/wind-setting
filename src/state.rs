@@ -3254,7 +3254,9 @@ impl AppState {
             && !raw.trim().eq_ignore_ascii_case("none")
             && wind_config::hotkey::parse_voice_hotkey(raw).is_none()
         {
-            lines.push("语音输入请使用含 Ctrl、Alt 或 Win 的组合键，或 Shift 加功能键。".to_string());
+            lines.push(
+                "语音输入请使用含 Ctrl、Alt 或 Win 的组合键，或 Shift 加功能键。".to_string(),
+            );
         }
         let mut coexist = Vec::new();
         for (groups, scene) in [
@@ -3811,7 +3813,9 @@ fn collect_hotkey_groups(cfg: &Config) -> Vec<KeyGroup> {
 
     let mut groups: Vec<KeyGroup> = HOTKEY_FIELDS
         .iter()
-        .filter(|(key, _)| *key != "keys.voice_input" || cfg.get_bool("keys.voice_enabled") == Some(true))
+        .filter(|(key, _)| {
+            *key != "keys.voice_input" || cfg.get_bool("keys.voice_enabled") == Some(true)
+        })
         .map(|(key, label)| {
             KeyGroup::new(key, *label, expand_hotkey(cfg.get_str(key).unwrap_or("")))
         })

@@ -2936,9 +2936,16 @@ fn build_hotkey(state: &AppState, key: &str, item: &MItem, cfg: &Config) -> Elem
         .cross(Align::Center)
         .spacing(10)
         .child(
-            Element::checkbox(if key == "keys.voice_input" { "绑定" } else { "启用" }, enabled_sig)
-                .small()
-                .fg_role(Role::Text),
+            Element::checkbox(
+                if key == "keys.voice_input" {
+                    "绑定"
+                } else {
+                    "启用"
+                },
+                enabled_sig,
+            )
+            .small()
+            .fg_role(Role::Text),
         )
         .child(
             // 固定宽度：防止长热键文本（如 "Ctrl+Shift+\"）撑宽右侧，挤压左侧功能名标签。
