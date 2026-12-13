@@ -2899,8 +2899,22 @@ group = "keys"
 section = "语音输入"
 type = "toggle"
 label = "启用豆包语音输入"
-hint = "需要听写组件。使用时，豆包会联网处理麦克风录音。关闭后保留快捷键。"
+hint = "听写时会联网发送录音。此开关不影响豆包输入法自带的全局右 Alt。"
 platform = "windows, linux"
+
+[[items]]
+key = "keys.voice_mode"
+group = "keys"
+section = "语音输入"
+type = "select"
+label = "语音输入模式"
+hint = "桥接模式需要豆包输入法。原生模式（实验性）直连豆包输入法语音服务，需要已授权的设备会话。"
+enabled_when = "keys.voice_enabled == true"
+platform = "windows, linux"
+options = [
+  { value = "bridge", label = "桥接模式" },
+  { value = "native", label = "原生模式" },
+]
 
 [[items]]
 key = "keys.voice_input"
@@ -2908,7 +2922,7 @@ group = "keys"
 section = "语音输入"
 type = "hotkey"
 label = "语音输入快捷键"
-hint = "小窗内按住右 Alt 说话，松开按 Enter。Linux 再按快捷键结束。"
+hint = "原生模式或 Linux 下按一次开始，再按一次结束。Windows 桥接模式在小窗内按住右 Alt 说话，松开后按 Enter。"
 enabled_when = "keys.voice_enabled == true"
 platform = "windows, linux"
 

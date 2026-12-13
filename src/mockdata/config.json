@@ -317,7 +317,8 @@
   "toggle_t2s": "none",
   "toggle_toolbar": "ctrl+shift+\\",
   "voice_enabled": false,
-  "voice_input": "ctrl+shift+f8"
+  "voice_input": "ctrl+shift+f8",
+  "voice_mode": "bridge"
  },
  "mobile": {
   "association": {

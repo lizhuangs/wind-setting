@@ -1727,6 +1727,15 @@
       "type": "bool"
     },
     {
+      "default": "bridge",
+      "key": "keys.voice_mode",
+      "type": "enum",
+      "values": [
+        "bridge",
+        "native"
+      ]
+    },
+    {
       "default": "ctrl+shift+f8",
       "key": "keys.voice_input",
       "type": "str"
