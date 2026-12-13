@@ -1,6 +1,6 @@
 # 汉字 → 拼音首字母（1-2 个，多音字取常用频率前两读）
 # 由 scripts/gen-pinyin-initials.ps1 从 core 的 build/data/pinyin_map.txt 生成，请勿手改。
-# 字数: 393
+# 字数: 396
 # 注：本版是旧表与 Linux 上重算结果的并集补齐——Linux 下仅限 Windows 的设置项不进标题语料，在 Linux 上重跑脚本会把表缩掉这批字；请在 Windows 上重跑。
 一 y
 三 s
@@ -335,6 +335,7 @@
 误 w
 读 d
 调 d t
+豆 d
 账 z
 超 c
 跟 g
@@ -362,6 +363,7 @@
 配 p
 释 s
 重 z c
+钮 n
 锁 s
 错 c
 键 j
@@ -395,3 +397,4 @@
 默 m
 同 t
 步 b
+鼠 s
