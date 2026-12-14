@@ -793,6 +793,10 @@ mod enum_domain_gate {
     /// 这里只放键名与一句话，方便下一个人知道该去哪读。
     const NARROWED_ON_PURPOSE: &[(&str, &str)] = &[
         (
+            "keys.voice_mode",
+            "community 仅为 Linux 原生模式的旧值，不再单独列出",
+        ),
+        (
             "input.association.kind",
             "不列 smart：桌面上它与 word 完全等价，摆一个没区别的选项只会让人以为选错了",
         ),

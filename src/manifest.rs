@@ -145,11 +145,8 @@ fn parse_options(v: Option<&Value>) -> Vec<MOption> {
             opts.iter()
                 .filter_map(|o| {
                     let value = o.get("value").and_then(|x| x.as_str())?.to_string();
-                    let label = o
-                        .get("label")
-                        .and_then(|x| x.as_str())
-                        .unwrap_or(&value)
-                        .to_string();
+                    let label =
+                        platform_text(o, "label", "linux_label").unwrap_or_else(|| value.clone());
                     let hint = o
                         .get("hint")
                         .and_then(|x| x.as_str())
@@ -281,7 +278,7 @@ impl Manifest {
                     section: str_field(it, "section"),
                     typ: str_field(it, "type"),
                     label: str_field(it, "label"),
-                    hint: opt_str(it, "hint"),
+                    hint: platform_text(it, "hint", "linux_hint"),
                     default: it.get("default").cloned().unwrap_or(Value::Null),
                     options,
                     options_source: opt_str(it, "options_source"),
@@ -697,6 +694,15 @@ fn opt_str(v: &Value, k: &str) -> Option<String> {
         .and_then(|x| x.as_str())
         .filter(|s| !s.is_empty())
         .map(str::to_string)
+}
+
+fn platform_text(v: &Value, field: &str, linux_field: &str) -> Option<String> {
+    if cfg!(target_os = "linux")
+        && let Some(text) = opt_str(v, linux_field)
+    {
+        return Some(text);
+    }
+    opt_str(v, field)
 }
 
 /// 清单项的 `platform` 字段是否匹配当前平台。
@@ -2350,9 +2356,6 @@ fn build_select(state: &AppState, key: &str, item: &MItem, cfg: &Config) -> Elem
         } else {
             item.options
                 .iter()
-                .filter(|o| {
-                    cfg!(target_os = "linux") || key != "keys.voice_mode" || o.value != "community"
-                })
                 .map(|o| (o.value.clone(), o.label.clone()))
                 .unzip()
         };
@@ -2365,10 +2368,15 @@ fn build_select(state: &AppState, key: &str, item: &MItem, cfg: &Config) -> Elem
         .as_str()
         .unwrap_or("")
         .to_string();
-    let cur = cfg
-        .get_str(key)
-        .map(str::to_string)
-        .unwrap_or_else(|| def_str.clone());
+    // 旧社区模式与 Linux 原生模式共用一个选项，避免重载时回落到桥接。
+    let read = move |c: &Config, k: &str| match c.get_str(k) {
+        Some("community") if cfg!(target_os = "linux") && k == "keys.voice_mode" => {
+            "native".to_string()
+        }
+        Some(value) => value.to_string(),
+        None => def_str.clone(),
+    };
+    let cur = read(cfg, key);
     let idx = select_index_for(&mut values, &mut labels, &cur);
     let sig = signal(idx);
     let kw = key.to_string();
@@ -2387,10 +2395,7 @@ fn build_select(state: &AppState, key: &str, item: &MItem, cfg: &Config) -> Elem
     state.fields.loaders.borrow_mut().insert(
         key.to_string(),
         Box::new(move |c: &Config| {
-            let cur = c
-                .get_str(&kl)
-                .map(str::to_string)
-                .unwrap_or_else(|| def_str.clone());
+            let cur = read(c, &kl);
             let idx = vals_l.iter().position(|v| *v == cur).unwrap_or(0);
             sig.set(idx);
         }),
@@ -2697,11 +2702,7 @@ fn build_string(state: &AppState, key: &str, item: &MItem, cfg: &Config) -> Elem
             )
         }),
     );
-    let placeholder = if key == "keys.voice_native_session" {
-        "留空使用环境变量".to_string()
-    } else {
-        item.hint.clone().unwrap_or_default()
-    };
+    let placeholder = item.hint.clone().unwrap_or_default();
     Element::text_input(sig, placeholder).width(item.width.unwrap_or(200.0) as i32)
 }
 
@@ -6809,33 +6810,36 @@ fn enabled_when_closure(state: &AppState, expr: &str) -> Option<Box<dyn Fn() -> 
 mod tests {
     use super::*;
 
-    /// 云服务仅在菜单中占位，不能进入可保存的后端枚举。
-    #[cfg(target_os = "linux")]
+    /// 两个可选模式共用同一份清单，云服务占位不可选择。
     #[test]
-    fn voice_mode_menu_has_three_backends_and_disabled_cloud() {
+    fn voice_mode_menu_has_two_backends() {
         let m = Manifest::from_embedded();
         let options = &m.items["keys.voice_mode"].options;
         assert_eq!(
             options.iter().map(|o| o.value.as_str()).collect::<Vec<_>>(),
-            ["bridge", "native", "community"]
+            ["bridge", "native"]
         );
+        if cfg!(target_os = "linux") {
+            assert_eq!(options[1].label, "原生模式");
+            assert!(m.items["keys.voice_native_session"].hidden);
+        }
         let labels: Vec<_> = options.iter().map(|o| o.label.clone()).collect();
-        let items = voice_mode_items(&labels, signal(2));
-        assert_eq!(items.len(), 4);
-        for (i, item) in items[..3].iter().enumerate() {
+        let items = voice_mode_items(&labels, signal(1));
+        assert_eq!(items.len(), 3);
+        for (i, item) in items[..2].iter().enumerate() {
             assert!(
-                matches!(item, CheckMenuItem::Check {state, enabled: true, ..} if state.get() == (i == 2))
+                matches!(item, CheckMenuItem::Check {state, enabled: true, ..} if state.get() == (i == 1))
             );
         }
         assert!(
-            matches!(&items[3], CheckMenuItem::Action {label, enabled: false, ..} if label == "云服务（暂未实现）")
+            matches!(&items[2], CheckMenuItem::Action {label, enabled: false, ..} if label == "云服务（暂未实现）")
         );
     }
 
-    /// 社区右 Alt 独立于快捷键。切到原生后只启用会话路径，原有偏好保留。
+    /// 首次加载和重新加载都把旧社区模式映射为原生，且独立右 Alt 不依赖总开关。
     #[cfg(target_os = "linux")]
     #[test]
-    fn voice_community_options_follow_mode_and_preserve_preferences() {
+    fn voice_legacy_community_uses_native_and_preserves_preferences() {
         let m = Manifest::from_embedded();
         let st = AppState::empty();
         let cfg = Config::from_value(serde_json::json!({"keys": {
@@ -6847,7 +6851,6 @@ mod tests {
         }}));
         for key in [
             "keys.voice_mode",
-            "keys.voice_native_session",
             "keys.voice_community_alt",
             "keys.voice_smart_organize",
         ] {
@@ -6860,12 +6863,13 @@ mod tests {
             enabled_when_closure(&st, m.items[key].enabled_when.as_deref().unwrap()).unwrap()
         };
         let alt = enabled("keys.voice_community_alt");
-        let path = enabled("keys.voice_native_session");
-        assert!(alt() && !path());
-        let native = Config::from_value(serde_json::json!({"keys": {"voice_mode": "native"}}));
-        st.fields.loaders.borrow()["keys.voice_mode"](&native);
-        assert!(!alt() && path());
-        let mut out = Config::from_value(serde_json::json!({}));
+        assert!(alt());
+        for mode in ["bridge", "native", "bridge", "community"] {
+            let next = Config::from_value(serde_json::json!({"keys": {"voice_mode": mode}}));
+            st.fields.loaders.borrow()["keys.voice_mode"](&next);
+            assert_eq!(alt(), mode != "bridge");
+        }
+        let mut out = cfg.clone();
         for writer in st.fields.writers.borrow().iter() {
             writer(&mut out);
         }
@@ -6875,7 +6879,7 @@ mod tests {
             out.get_str("keys.voice_native_session"),
             Some("/tmp/voice.json")
         );
-        assert_eq!(out.get_bool("keys.voice_smart_organize"), None);
+        assert_eq!(out.get_bool("keys.voice_smart_organize"), Some(true));
     }
 
     /// 定制版藏光 `input.correction.*` 后，同分区没有配置键的「误读表」按钮跟着藏；

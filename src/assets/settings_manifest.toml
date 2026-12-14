@@ -2909,11 +2909,12 @@ section = "语音输入"
 type = "select"
 label = "语音输入模式"
 hint = "桥接模式需安装豆包输入法，原生模式需授权会话。"
+linux_hint = "桥接模式通过 Wine 运行豆包输入法。原生模式会自动注册设备，直接连接豆包语音服务。"
 platform = "windows, linux"
+# community 是 Linux 原生模式的旧值，只在读取配置时兼容。
 options = [
   { value = "bridge", label = "桥接模式" },
-  { value = "native", label = "原生模式（实验性）" },
-  { value = "community", label = "社区豆包桥接" },
+  { value = "native", label = "原生模式（实验性）", linux_label = "原生模式" },
 ]
 
 [[items]]
@@ -2922,19 +2923,17 @@ group = "keys"
 section = "语音输入"
 type = "string"
 label = "原生会话文件"
-hint = "仅填文件绝对路径，留空使用 WIND_VOICE_SESSION。"
-width = 270
-enabled_when = "keys.voice_mode == native"
-platform = "linux"
+# 保留旧配置键，不再显示或改写其内容。
+hidden = true
 
 [[items]]
 key = "keys.voice_community_alt"
 group = "keys"
 section = "语音输入"
 type = "toggle"
-label = "单独启用社区桥接右 Alt 听写"
+label = "原生模式下单独启用右 Alt 听写"
 hint = "关闭上方语音输入或解绑快捷键后，仍可按住右 Alt 听写。录音会上传至豆包。"
-enabled_when = "keys.voice_mode == community"
+enabled_when = "keys.voice_mode == native"
 platform = "linux"
 
 [[items]]
@@ -2943,7 +2942,7 @@ group = "keys"
 section = "语音输入"
 type = "toggle"
 label = "智能整理"
-hint = "社区豆包桥接暂不支持自动整理听写内容。"
+hint = "暂不支持自动整理听写内容。"
 platform = "linux"
 
 [[items]]
