@@ -2898,8 +2898,8 @@ key = "keys.voice_enabled"
 group = "keys"
 section = "语音输入"
 type = "toggle"
-label = "启用豆包语音输入"
-hint = "听写时会上传录音至豆包。单独启用的右 Alt 听写不受此开关影响。"
+label = "启用语音输入"
+hint = "听写时会上传录音至所选服务。单独启用的右 Alt 听写不受此开关影响。"
 platform = "windows, linux"
 
 [[items]]
@@ -2908,12 +2908,13 @@ group = "keys"
 section = "语音输入"
 type = "select"
 label = "语音输入模式"
-hint = "桥接模式需安装豆包输入法，原生模式需授权会话。"
+hint = "桥接模式需安装豆包输入法，原生模式需授权会话。云服务支持火山引擎和阿里云。"
 platform = "windows, linux"
 options = [
   { value = "bridge", label = "桥接模式" },
   { value = "native", label = "原生模式（实验性）" },
   { value = "community", label = "社区豆包桥接" },
+  { value = "cloud", label = "云服务" },
 ]
 
 [[items]]
@@ -2952,7 +2953,7 @@ group = "keys"
 section = "语音输入"
 type = "hotkey"
 label = "语音输入快捷键"
-hint = "原生模式或 Linux 下按一次开始，再按一次结束。Windows 桥接模式在小窗内按住右 Alt 说话，松开后按 Enter。"
+hint = "云服务、原生模式或 Linux 下按一次开始，再按一次结束。Windows 桥接模式在小窗内按住右 Alt 说话，松开后按 Enter。"
 enabled_when = "keys.voice_enabled == true"
 platform = "windows, linux"
 

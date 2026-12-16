@@ -2318,24 +2318,6 @@ fn select_by_layout_controls(
     ))
 }
 
-// 普通下拉不能禁用单项。复用菜单的勾选样式，持久化仍只认一个模式索引。
-fn voice_mode_items(labels: &[String], selected: Signal<usize>) -> Vec<CheckMenuItem> {
-    let mut items: Vec<_> = labels
-        .iter()
-        .enumerate()
-        .map(|(i, label)| {
-            let checked = signal(selected.get() == i);
-            CheckMenuItem::check(label.clone(), checked).on_change(move |_, _| {
-                checked.set(true);
-                selected.set(i);
-            })
-        })
-        .collect();
-    // 预留项不进入可写值列表，也不能覆盖当前模式。
-    items.push(CheckMenuItem::action("云服务（暂未实现）", |_| {}).enabled(false));
-    items
-}
-
 fn build_select(state: &AppState, key: &str, item: &MItem, cfg: &Config) -> Element {
     // 响应式动态源（异步加载的主题/字体）：选项绑定 Signal，数据到达即填充下拉，
     // 避免静态构建在数据到达前拿到空列表显示「（无可选项）」。schemas 仍走下方静态路径。
@@ -2406,28 +2388,17 @@ fn build_select(state: &AppState, key: &str, item: &MItem, cfg: &Config) -> Elem
         }),
     );
     if key == "keys.voice_mode" {
-        let items = voice_mode_items(&labels, sig);
-        let checks: Vec<_> = items
-            .iter()
-            .filter_map(|item| match item {
-                CheckMenuItem::Check { state, .. } => Some(*state),
-                _ => None,
-            })
-            .collect();
-        register_dialog(
-            state,
-            crate::pages::dict::reactive::reactive_effect(
-                move || sig.version(),
-                move || {
-                    for (i, checked) in checks.iter().enumerate() {
-                        checked.set(i == sig.get());
-                    }
-                },
-            ),
-        );
-        return Element::check_menu("", items)
-            .summary(move |_| labels[sig.get()].clone())
-            .width(item.width.unwrap_or(200.0) as i32);
+        let cloud = item.options.iter().find(|o| o.value == "cloud");
+        let index = cloud.and_then(|o| labels.iter().position(|label| label == &o.label));
+        let menu = Element::dropdown(labels, sig).width(item.width.unwrap_or(200.0) as i32);
+        if let Some(index) = index {
+            return Element::row()
+                .cross(Align::Center)
+                .spacing(8)
+                .child(crate::voice_cloud::button(state).visible_when(move || sig.get() == index))
+                .child(menu);
+        }
+        return menu;
     }
     // 无显式 width：用 min_width 下界——短选项对齐 CTRL_W 基线，长选项按内容自适应加宽
     // 避免文本换行；显式 width 仍走固定宽（覆盖下界）。
@@ -6809,27 +6780,27 @@ fn enabled_when_closure(state: &AppState, expr: &str) -> Option<Box<dyn Fn() -> 
 mod tests {
     use super::*;
 
-    /// 云服务仅在菜单中占位，不能进入可保存的后端枚举。
-    #[cfg(target_os = "linux")]
+    /// 云服务可以独立保存，原有的三种模式保持原来的顺序。
     #[test]
-    fn voice_mode_menu_has_three_backends_and_disabled_cloud() {
+    fn voice_cloud_mode_round_trip() {
         let m = Manifest::from_embedded();
-        let options = &m.items["keys.voice_mode"].options;
+        let st = AppState::empty();
+        let key = "keys.voice_mode";
+        let item = &m.items[key];
         assert_eq!(
-            options.iter().map(|o| o.value.as_str()).collect::<Vec<_>>(),
-            ["bridge", "native", "community"]
+            item.options
+                .iter()
+                .map(|o| o.value.as_str())
+                .collect::<Vec<_>>(),
+            ["bridge", "native", "community", "cloud"]
         );
-        let labels: Vec<_> = options.iter().map(|o| o.label.clone()).collect();
-        let items = voice_mode_items(&labels, signal(2));
-        assert_eq!(items.len(), 4);
-        for (i, item) in items[..3].iter().enumerate() {
-            assert!(
-                matches!(item, CheckMenuItem::Check {state, enabled: true, ..} if state.get() == (i == 2))
-            );
+        let cfg = Config::from_value(serde_json::json!({"keys":{"voice_mode":"cloud"}}));
+        build_control(&st, key, item, &cfg);
+        let mut out = Config::from_value(serde_json::json!({}));
+        for writer in st.fields.writers.borrow().iter() {
+            writer(&mut out);
         }
-        assert!(
-            matches!(&items[3], CheckMenuItem::Action {label, enabled: false, ..} if label == "云服务（暂未实现）")
-        );
+        assert_eq!(out.get_str(key), Some("cloud"));
     }
 
     /// 社区右 Alt 独立于快捷键。切到原生后只启用会话路径，原有偏好保留。
